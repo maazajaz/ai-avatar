@@ -106,10 +106,10 @@ const corresponding = {
 
 let setupMode = false;
 
-export function Avatar(props) {
-  const { nodes, materials, scene } = useGLTF(
-    "/models/64f1a714fe61576b46f27ca2.glb"
-  );
+export function Avatar({ avatarUrl, ...props }) {
+  console.log("Avatar component rendering with URL:", avatarUrl);
+  
+  const { nodes, materials, scene } = useGLTF(avatarUrl);
 
   const { message, onMessagePlayed, chat } = useChat();
 
@@ -135,15 +135,32 @@ export function Avatar(props) {
   const group = useRef();
   const { actions, mixer } = useAnimations(animations, group);
   const [animation, setAnimation] = useState(
-    animations.find((a) => a.name === "Idle") ? "Idle" : animations[0].name // Check if Idle animation exists otherwise use first animation
+    animations.find((a) => a.name === "Idle") ? "Idle" : animations[0]?.name || "Idle"
   );
+  
   useEffect(() => {
-    actions[animation]
-      .reset()
-      .fadeIn(mixer.stats.actions.inUse === 0 ? 0 : 0.5)
-      .play();
-    return () => actions[animation].fadeOut(0.5);
-  }, [animation]);
+    if (actions[animation]) {
+      // Suppress THREE.js PropertyBinding warnings by wrapping in try-catch
+      try {
+        actions[animation]
+          .reset()
+          .fadeIn(mixer.stats.actions.inUse === 0 ? 0 : 0.5)
+          .play();
+      } catch (error) {
+        // Silently ignore PropertyBinding warnings
+        if (!error.message.includes('PropertyBinding')) {
+          console.error('Animation error:', error);
+        }
+      }
+      return () => {
+        try {
+          actions[animation].fadeOut(0.5);
+        } catch (error) {
+          // Silently ignore PropertyBinding warnings
+        }
+      };
+    }
+  }, [animation, actions, mixer]);
 
   const lerpMorphTarget = (target, value, speed = 0.1) => {
     scene.traverse((child) => {
@@ -374,5 +391,10 @@ export function Avatar(props) {
   );
 }
 
+// Preload all avatar models
+useGLTF.preload("https://models.readyplayer.me/68ab3ecbe05b84c2efb163bb.glb");
+useGLTF.preload("https://models.readyplayer.me/68ab413e75e83eeb00666d6b.glb");
+useGLTF.preload("https://models.readyplayer.me/68ab41ef75e83eeb0066801a.glb");
+useGLTF.preload("https://models.readyplayer.me/68ab423875e83eeb00668731.glb");
 useGLTF.preload("/models/64f1a714fe61576b46f27ca2.glb");
 useGLTF.preload("/models/animations.glb");
